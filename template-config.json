@@ -1,0 +1,47 @@
+{
+  "services": {
+    "0ab7c90b-b68f-46dc-8eb9-b4686ae0b97c": {
+      "icon": "https://raw.githubusercontent.com/two-workspaces/forma/main/icon.png",
+      "name": "forma",
+      "build": {
+        "dockerfilePath": "Dockerfile"
+      },
+      "deploy": {
+        "startCommand": null,
+        "healthcheckPath": "/health",
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10
+      },
+      "source": {
+        "repo": "https://github.com/two-workspaces/forma",
+        "rootDirectory": null
+      },
+      "variables": {
+        "FORMA_API_KEY": {
+          "defaultValue": "${{secret(48)}}",
+          "isOptional": false,
+          "description": "Bearer key for the API: clients send Authorization: Bearer <key>. Generated; at least 32 letters or digits."
+        },
+        "FORMA_WORKERS": {
+          "defaultValue": "2",
+          "isOptional": true,
+          "description": "How many models run at once (1-64). Raise it with the service's CPU."
+        },
+        "PORT": {
+          "defaultValue": "8080",
+          "isOptional": false,
+          "description": "Port of the gate behind the Railway domain; leave it at 8080."
+        }
+      },
+      "networking": {
+        "serviceDomains": {
+          "<hasDomain>:8080": {
+            "port": 8080
+          }
+        },
+        "tcpProxies": {}
+      },
+      "volumeMounts": {}
+    }
+  }
+}

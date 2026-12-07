@@ -1,0 +1,42 @@
+{
+	admin off
+	persist_config off
+	auto_https off
+}
+
+# forma-server has no login of its own and listens on 127.0.0.1:8081 only. Caddy is the
+# one public port: the healthcheck and a static how-to page are open, and everything that
+# runs a model (and the language spec) needs Authorization: Bearer <FORMA_API_KEY>.
+:{$PORT} {
+	# Railway's healthcheck: version and worker count, no modelling.
+	handle /health {
+		reverse_proxy 127.0.0.1:8081
+	}
+
+	@page {
+		method GET HEAD
+		path /
+	}
+	handle @page {
+		root * /srv/forma
+		rewrite * /index.html
+		file_server
+	}
+
+	@authed expression `{header.Authorization} == "Bearer {$FORMA_API_KEY}"`
+	handle @authed {
+		# forma-server caps a body at 16 MB itself; stop larger ones here first.
+		request_body {
+			max_size 16MB
+		}
+		reverse_proxy 127.0.0.1:8081 {
+			header_up -Authorization
+		}
+	}
+
+	handle {
+		header Content-Type application/json
+		header WWW-Authenticate `Bearer realm="forma"`
+		respond `{"ok":false,"error":"unauthorized: send Authorization: Bearer <FORMA_API_KEY>"}` 401
+	}
+}

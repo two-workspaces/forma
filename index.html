@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Forma on Railway</title>
+<style>
+body{font:16px/1.55 system-ui,sans-serif;max-width:46em;margin:3em auto;padding:0 1em;color:#1d1d1f}
+code,pre{font:14px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{background:#f4f4f5;padding:1em;overflow:auto;border-radius:6px}
+</style>
+<h1>Forma is running</h1>
+<p>This is a private <a href="https://github.com/wrong-nebula/forma">Forma</a> server: a headless 3D modelling engine for AI agents. Every API call needs the service's <code>FORMA_API_KEY</code> (in the Railway service's <b>Variables</b> tab) as a bearer token. Requests without it get 401.</p>
+<h2>Try it</h2>
+<pre>curl -s https://THIS-ADDRESS/v1/eval \
+  -H "Authorization: Bearer $FORMA_API_KEY" \
+  -d '{"code":"flange = box(4, 2, 0.4) | cut(cyl(0.5, 1))","format":"png"}' \
+  -o flange.png</pre>
+<p><code>format</code> can be <code>json</code> (geometry facts, the default), <code>text</code>, <code>png</code> (4-view render), <code>svg</code> (dimensioned blueprint), <code>glb</code>, <code>stl</code>, <code>obj</code>, <code>3mf</code> or <code>step</code>.</p>
+<h2>Endpoints</h2>
+<ul>
+<li><code>GET /spec</code>: the Forma-Pipe language reference, short enough to paste into a prompt (<code>?dialect=compact</code>, <code>?gbnf=1</code>, <code>?topic=curves</code>)</li>
+<li><code>POST /v1/eval</code>: run a script, get facts, a render or a mesh back</li>
+<li><code>POST /v1/process</code>: import a base64 <code>.glb</code>/<code>.obj</code>/<code>.stl</code>, scale, center or decimate it, export another format</li>
+<li><code>GET /health</code>: open, for Railway's healthcheck</li>
+</ul>
+<p>Nothing is stored: each request is evaluated in memory and forgotten.</p>
+</html>

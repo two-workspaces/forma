@@ -1,0 +1,52 @@
+#!/bin/bash
+# Railway start for Forma: checks the settings, runs forma-server on loopback and Caddy in
+# front of it on $PORT. Forma keeps nothing on disk, so there is no volume to check.
+set -uo pipefail
+
+export PORT="${PORT:-8080}"
+export HOME=/tmp XDG_DATA_HOME=/tmp/caddy/data XDG_CONFIG_HOME=/tmp/caddy/config
+log() { echo "railway-start: $*"; }
+
+# Anything that would crash-loop or run unprotected gets this page instead: the deploy
+# stays up and the owner can read why.
+notice() {
+	local title=$1 body=$2
+	log "$title. $body" | sed 's/<[^>]*>//g'
+	mkdir -p /tmp/notice
+	cat >/tmp/notice/index.html <<PAGE
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Forma: ${title}</title>
+<body style="font:16px/1.5 system-ui,sans-serif;max-width:40em;margin:4em auto;padding:0 1em">
+<h1>${title}</h1>
+<p>${body}</p>
+<p>Forma was not started.</p>
+</body>
+PAGE
+	exec caddy run --config /etc/caddy/notice.Caddyfile --adapter caddyfile
+}
+
+case "$PORT" in
+'' | *[!0-9]*) export PORT=8080
+	notice "PORT is not a number" "Set the service variable <b>PORT</b> back to <code>8080</code> and redeploy." ;;
+8081) export PORT=8080
+	notice "PORT is taken" "Forma itself listens on 8081 inside the container. Set the service variable <b>PORT</b> back to <code>8080</code> and redeploy." ;;
+esac
+
+# The key is the only lock: forma-server has no login, so without it anyone who finds the
+# address could run models on your bill.
+key="${FORMA_API_KEY:-}"
+if [ ${#key} -lt 32 ] || ! [[ "$key" =~ ^[A-Za-z0-9._~-]+$ ]]; then
+	notice "Set FORMA_API_KEY" "The service variable <b>FORMA_API_KEY</b> is empty, shorter than 32 characters, or has characters other than letters, digits and <code>. _ ~ -</code>. It is the bearer token every client sends; Forma's server has no login of its own, so without a strong key anyone who finds this address could run models on your Railway bill. Set it to a long random value (the template generates one) and redeploy."
+fi
+
+workers="${FORMA_WORKERS:-2}"
+if ! [[ "$workers" =~ ^[0-9]+$ ]] || [ "$workers" -lt 1 ] || [ "$workers" -gt 64 ]; then
+	notice "FORMA_WORKERS is not a number from 1 to 64" "Set the service variable <b>FORMA_WORKERS</b> to how many models may run at once (the template uses <code>2</code>) and redeploy."
+fi
+
+log "Forma $(forma-server --help | head -1 | awk '{print $2}') with $workers workers; API needs Authorization: Bearer \$FORMA_API_KEY"
+FORMA_BIND=127.0.0.1:8081 FORMA_WORKERS="$workers" forma-server &
+caddy run --config /etc/caddy/Caddyfile --adapter caddyfile &
+# Either process exiting restarts the container.
+wait -n
+exit 1
