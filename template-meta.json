@@ -3,5 +3,6 @@
   "description": "3D modelling engine for AI agents: private API, renders, STL/GLB/STEP.",
   "category": "AI/ML",
   "image": "https://raw.githubusercontent.com/two-workspaces/forma/main/icon.png",
-  "short_name": "Forma"
+  "short_name": "Forma",
+  "id": "93fa9b25-0e22-46e0-882a-55d7d853de55"
 }
